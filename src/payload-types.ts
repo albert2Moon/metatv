@@ -69,6 +69,13 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    music: Music;
+    videos: Video;
+    livestreams: Livestream;
+    programs: Program;
+    comments: Comment;
+    analytics: Analytics;
+    'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,13 +85,20 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    music: MusicSelect<false> | MusicSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
+    livestreams: LivestreamsSelect<false> | LivestreamsSelect<true>;
+    programs: ProgramsSelect<false> | ProgramsSelect<true>;
+    comments: CommentsSelect<false> | CommentsSelect<true>;
+    analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
   fallbackLocale: null;
   globals: {};
@@ -122,7 +136,40 @@ export interface UserAuthOperations {
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
+  role: 'admin' | 'content-manager' | 'creator' | 'moderator' | 'subscriber';
+  displayName: string;
+  avatar?: (number | null) | Media;
+  bio?: string | null;
+  subscriptionTier?: ('free' | 'premium' | 'vip') | null;
+  watchlist?:
+    | (
+        | {
+            relationTo: 'videos';
+            value: number | Video;
+          }
+        | {
+            relationTo: 'music';
+            value: number | Music;
+          }
+        | {
+            relationTo: 'programs';
+            value: number | Program;
+          }
+      )[]
+    | null;
+  likedContent?:
+    | (
+        | {
+            relationTo: 'videos';
+            value: number | Video;
+          }
+        | {
+            relationTo: 'music';
+            value: number | Music;
+          }
+      )[]
+    | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -130,6 +177,8 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -147,8 +196,14 @@ export interface User {
  * via the `definition` "media".
  */
 export interface Media {
-  id: string;
+  id: number;
   alt: string;
+  caption?: string | null;
+  credit?: string | null;
+  /**
+   * Automatically synced to Supabase storage
+   */
+  supabaseUrl?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -160,13 +215,564 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    tablet?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  title: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Upload or select a video file
+   */
+  videoFile: number | Media;
+  /**
+   * Video thumbnail image
+   */
+  thumbnail: number | Media;
+  /**
+   * Duration in seconds
+   */
+  duration: number;
+  status: 'draft' | 'processing' | 'published' | 'archived';
+  premium?: boolean | null;
+  /**
+   * Related TV show or program
+   */
+  program?: (number | null) | Program;
+  season?: number | null;
+  episode?: number | null;
+  tags?:
+    | {
+        tag?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  cast?:
+    | {
+        name?: string | null;
+        role?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  releaseDate?: string | null;
+  ageRating?: ('G' | 'PG' | 'PG-13' | 'R' | '18+') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "programs".
+ */
+export interface Program {
+  id: number;
+  title: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Select the type of program
+   */
+  type: 'tv-show' | 'podcast' | 'web-series' | 'documentary' | 'music-show' | 'talk-show';
+  /**
+   * Current status of the program
+   */
+  status?: ('draft' | 'published' | 'hiatus' | 'ended') | null;
+  /**
+   * Program poster/cover image (portrait orientation)
+   */
+  coverArt?: (number | null) | Media;
+  /**
+   * Program banner image (landscape orientation)
+   */
+  bannerArt?: (number | null) | Media;
+  /**
+   * Select one or more genres
+   */
+  genres?:
+    | (
+        | 'drama'
+        | 'comedy'
+        | 'action'
+        | 'horror'
+        | 'sci-fi'
+        | 'fantasy'
+        | 'reality'
+        | 'news'
+        | 'sports'
+        | 'music'
+        | 'education'
+        | 'lifestyle'
+      )[]
+    | null;
+  /**
+   * e.g., "Every Monday at 8 PM" or "Weekly on Fridays"
+   */
+  releaseSchedule?: string | null;
+  /**
+   * Hosts or presenters of this program
+   */
+  hosts?: (number | User)[] | null;
+  /**
+   * Total number of seasons (if applicable)
+   */
+  totalSeasons?: number | null;
+  /**
+   * Total number of episodes (if applicable)
+   */
+  totalEpisodes?: number | null;
+  /**
+   * Age rating for the content
+   */
+  ageRating?: ('G' | 'PG' | 'PG-13' | 'R' | '18+') | null;
+  /**
+   * Primary language of the program (ISO 639-1 code)
+   */
+  language?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "music".
+ */
+export interface Music {
+  id: number;
+  title: string;
+  artist: string;
+  album?: string | null;
+  genre?:
+    | (
+        | 'pop'
+        | 'rock'
+        | 'hip hop'
+        | 'r&b'
+        | 'jazz'
+        | 'classical'
+        | 'electronic'
+        | 'country'
+        | 'folk'
+        | 'latin'
+        | 'reggae'
+        | 'afrobeats'
+        | 'amapiano'
+        | 'gospel'
+        | 'alternative'
+        | 'indie'
+      )
+    | null;
+  /**
+   * Upload the audio track (MP3, WAV, etc.)
+   */
+  audioFile: number | Media;
+  /**
+   * Album or track cover art
+   */
+  coverArt: number | Media;
+  /**
+   * Duration in seconds
+   */
+  duration: number;
+  /**
+   * Does this track contain explicit content?
+   */
+  explicit?: boolean | null;
+  status: 'draft' | 'published' | 'archived';
+  /**
+   * Official release date of the track
+   */
+  releaseDate?: string | null;
+  /**
+   * Song lyrics (optional)
+   */
+  lyrics?: string | null;
+  /**
+   * Add tags to categorize the track
+   */
+  tags?:
+    | {
+        tag?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Featured artists on this track
+   */
+  featuredArtists?: (number | User)[] | null;
+  /**
+   * TV shows or programs this track is associated with
+   */
+  relatedPrograms?: (number | Program)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "livestreams".
+ */
+export interface Livestream {
+  id: number;
+  title: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * The user who will be streaming
+   */
+  streamer: number | User;
+  /**
+   * Thumbnail image for the stream
+   */
+  thumbnail?: (number | null) | Media;
+  status: 'scheduled' | 'live' | 'ended' | 'cancelled';
+  /**
+   * Select the stream category
+   */
+  category?:
+    | (
+        | 'music'
+        | 'gaming'
+        | 'sports'
+        | 'news'
+        | 'entertainment'
+        | 'education'
+        | 'talk show'
+        | 'podcast'
+        | 'event'
+        | 'other'
+      )
+    | null;
+  /**
+   * Require premium subscription to watch
+   */
+  isPremium?: boolean | null;
+  /**
+   * When the stream is scheduled to begin
+   */
+  scheduledStart: string;
+  /**
+   * Expected end time (optional)
+   */
+  scheduledEnd?: string | null;
+  /**
+   * When the stream actually started
+   */
+  actualStart?: string | null;
+  /**
+   * When the stream actually ended
+   */
+  actualEnd?: string | null;
+  /**
+   * Maximum concurrent viewers allowed (optional)
+   */
+  maxViewers?: number | null;
+  /**
+   * Current viewer count
+   */
+  viewerCount?: number | null;
+  /**
+   * Unique stream key for broadcasting
+   */
+  streamKey?: string | null;
+  /**
+   * RTMP ingest URL for the streamer
+   */
+  rtmpUrl?: string | null;
+  /**
+   * HLS playback URL for viewers
+   */
+  hlsUrl?: string | null;
+  /**
+   * Record this stream for later viewing
+   */
+  recordingEnabled?: boolean | null;
+  /**
+   * URL to the recording after stream ends
+   */
+  recordingUrl?: string | null;
+  /**
+   * Enable live chat during the stream
+   */
+  chatEnabled?: boolean | null;
+  /**
+   * Users with moderation privileges for this stream
+   */
+  moderators?: (number | User)[] | null;
+  /**
+   * Words that will be filtered from chat
+   */
+  bannedWords?:
+    | {
+        word?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Tags to help viewers find this stream
+   */
+  tags?:
+    | {
+        tag?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments".
+ */
+export interface Comment {
+  id: number;
+  content: string;
+  author: number | User;
+  contentType: 'videos' | 'music' | 'livestreams' | 'programs';
+  contentId: string;
+  parentComment?: (number | null) | Comment;
+  isPinned?: boolean | null;
+  isFlagged?: boolean | null;
+  flagReason?: ('spam' | 'harassment' | 'inappropriate' | 'other') | null;
+  likes?: number | null;
+  likedBy?: (number | User)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics".
+ */
+export interface Analytics {
+  id: number;
+  eventType:
+    | 'video_play'
+    | 'video_pause'
+    | 'video_complete'
+    | 'video_seek'
+    | 'music_play'
+    | 'music_pause'
+    | 'music_complete'
+    | 'music_skip'
+    | 'stream_join'
+    | 'stream_leave'
+    | 'stream_chat'
+    | 'user_signup'
+    | 'user_login'
+    | 'user_logout'
+    | 'user_subscribe'
+    | 'content_like'
+    | 'content_share'
+    | 'content_comment'
+    | 'content_view'
+    | 'error'
+    | 'performance'
+    | 'admin_action';
+  /**
+   * User who triggered the event
+   */
+  user?: (number | null) | User;
+  contentType?: ('videos' | 'music' | 'livestreams' | 'programs' | 'users' | 'system') | null;
+  /**
+   * ID of the related content
+   */
+  contentId?: string | null;
+  /**
+   * Additional event data (duration, quality, device, etc.)
+   */
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * User session identifier
+   */
+  sessionId?: string | null;
+  deviceInfo?: {
+    device?: ('desktop' | 'mobile' | 'tablet' | 'unknown') | null;
+    browser?: string | null;
+    os?: string | null;
+    screenResolution?: string | null;
+  };
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  /**
+   * Numeric value associated with event (watch time, etc.)
+   */
+  value?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * System audit trail for all administrative actions
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  action:
+    | 'create'
+    | 'update'
+    | 'delete'
+    | 'read'
+    | 'login'
+    | 'logout'
+    | 'failed_login'
+    | 'password_reset'
+    | 'publish'
+    | 'archive'
+    | 'unpublish'
+    | 'user_create'
+    | 'user_update'
+    | 'user_delete'
+    | 'role_change'
+    | 'stream_start'
+    | 'stream_stop'
+    | 'stream_ban'
+    | 'config_change'
+    | 'system_error'
+    | 'backup'
+    | 'import'
+    | 'export';
+  /**
+   * User who performed the action
+   */
+  user: number | User;
+  /**
+   * Collection affected by the action
+   */
+  collection?:
+    | ('users' | 'media' | 'music' | 'videos' | 'livestreams' | 'programs' | 'comments' | 'analytics' | 'audit-logs')
+    | null;
+  /**
+   * ID of the affected document
+   */
+  documentId?: string | null;
+  status: 'success' | 'failed' | 'warning';
+  /**
+   * Record of changes made (before/after)
+   */
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Additional context about the action
+   */
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Reason or description for the action
+   */
+  reason?: string | null;
+  /**
+   * IP address of the user
+   */
+  ipAddress?: string | null;
+  /**
+   * Browser/device information
+   */
+  userAgent?: string | null;
+  /**
+   * User session identifier
+   */
+  sessionId?: string | null;
+  /**
+   * Duration of the action in milliseconds
+   */
+  duration?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -183,20 +789,48 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'music';
+        value: number | Music;
+      } | null)
+    | ({
+        relationTo: 'videos';
+        value: number | Video;
+      } | null)
+    | ({
+        relationTo: 'livestreams';
+        value: number | Livestream;
+      } | null)
+    | ({
+        relationTo: 'programs';
+        value: number | Program;
+      } | null)
+    | ({
+        relationTo: 'comments';
+        value: number | Comment;
+      } | null)
+    | ({
+        relationTo: 'analytics';
+        value: number | Analytics;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -206,10 +840,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   key?: string | null;
   value?:
@@ -229,7 +863,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -240,6 +874,13 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
+  displayName?: T;
+  avatar?: T;
+  bio?: T;
+  subscriptionTier?: T;
+  watchlist?: T;
+  likedContent?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -247,6 +888,8 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  _verified?: T;
+  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -263,6 +906,9 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  caption?: T;
+  credit?: T;
+  supabaseUrl?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -274,6 +920,224 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        tablet?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "music_select".
+ */
+export interface MusicSelect<T extends boolean = true> {
+  title?: T;
+  artist?: T;
+  album?: T;
+  genre?: T;
+  audioFile?: T;
+  coverArt?: T;
+  duration?: T;
+  explicit?: T;
+  status?: T;
+  releaseDate?: T;
+  lyrics?: T;
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  featuredArtists?: T;
+  relatedPrograms?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  videoFile?: T;
+  thumbnail?: T;
+  duration?: T;
+  status?: T;
+  premium?: T;
+  program?: T;
+  season?: T;
+  episode?: T;
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  cast?:
+    | T
+    | {
+        name?: T;
+        role?: T;
+        id?: T;
+      };
+  releaseDate?: T;
+  ageRating?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "livestreams_select".
+ */
+export interface LivestreamsSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  streamer?: T;
+  thumbnail?: T;
+  status?: T;
+  category?: T;
+  isPremium?: T;
+  scheduledStart?: T;
+  scheduledEnd?: T;
+  actualStart?: T;
+  actualEnd?: T;
+  maxViewers?: T;
+  viewerCount?: T;
+  streamKey?: T;
+  rtmpUrl?: T;
+  hlsUrl?: T;
+  recordingEnabled?: T;
+  recordingUrl?: T;
+  chatEnabled?: T;
+  moderators?: T;
+  bannedWords?:
+    | T
+    | {
+        word?: T;
+        id?: T;
+      };
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "programs_select".
+ */
+export interface ProgramsSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  type?: T;
+  status?: T;
+  coverArt?: T;
+  bannerArt?: T;
+  genres?: T;
+  releaseSchedule?: T;
+  hosts?: T;
+  totalSeasons?: T;
+  totalEpisodes?: T;
+  ageRating?: T;
+  language?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments_select".
+ */
+export interface CommentsSelect<T extends boolean = true> {
+  content?: T;
+  author?: T;
+  contentType?: T;
+  contentId?: T;
+  parentComment?: T;
+  isPinned?: T;
+  isFlagged?: T;
+  flagReason?: T;
+  likes?: T;
+  likedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics_select".
+ */
+export interface AnalyticsSelect<T extends boolean = true> {
+  eventType?: T;
+  user?: T;
+  contentType?: T;
+  contentId?: T;
+  metadata?: T;
+  sessionId?: T;
+  deviceInfo?:
+    | T
+    | {
+        device?: T;
+        browser?: T;
+        os?: T;
+        screenResolution?: T;
+      };
+  ipAddress?: T;
+  userAgent?: T;
+  value?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  action?: T;
+  user?: T;
+  collection?: T;
+  documentId?: T;
+  status?: T;
+  changes?: T;
+  metadata?: T;
+  reason?: T;
+  ipAddress?: T;
+  userAgent?: T;
+  sessionId?: T;
+  duration?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
