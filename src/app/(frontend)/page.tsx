@@ -27,7 +27,7 @@ export default async function HomePage() {
             width={100}
           />
         </picture>
-        {!user && <h1>Welcome to your new project.</h1>}
+        {!user && <h1>Welcome to MetaTV App.</h1>}
         {user && <h1>Welcome back, {user.displayName}</h1>}
         <div className="links">
           <a
