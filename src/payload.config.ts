@@ -14,6 +14,7 @@ import { Programs } from './collections/Programs'
 import { Comments } from './collections/Comments'
 import { Analytics } from './collections/Analytics'
 import { AuditLogs } from './collections/AuditLogs'
+import CustomIcon from './components/admin/Icon'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -23,6 +24,27 @@ export default buildConfig({
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),
+    },
+    meta: {
+      title: 'MetaTV Admin Panel',
+      description: '',
+      icons: [
+        {
+          rel: 'icon',
+          type: 'image/png',
+          url: '/favicon.ico',
+        },
+        {
+          rel: 'apple-touch-icon',
+          type: 'image/png',
+          url: '/apple-touch-icon.png',
+        },
+      ],
+    },
+    components: {
+      graphics: {
+        Icon: CustomIcon as any,
+      },
     },
     livePreview: {
       url: ({ data, collectionConfig }) => {
@@ -78,11 +100,10 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
       ssl: {
-        rejectUnauthorized: false, // Required for Supabase connections
+        rejectUnauthorized: false, 
       },
     },
-    // Optional: Connection pool configuration
-    push: true, // Set to true if you want Payload to auto-push schema changes
+    push: true,
   }),
   sharp,
   plugins: [],
