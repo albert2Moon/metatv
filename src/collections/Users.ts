@@ -14,14 +14,7 @@ export const Users: CollectionConfig = {
   },
   access: {
     create: () => true,
-    read: ({ req: { user } }) => {
-      if (user?.role === 'admin') return true
-      return {
-        id: {
-          equals: user?.id,
-        },
-      }
-    },
+    read: ({ req: { user } }) => ['admin'].includes(user?.role || ''),
   },
   fields: [
     {
